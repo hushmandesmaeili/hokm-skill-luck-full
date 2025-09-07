@@ -1,4 +1,5 @@
 import pandas as pd, numpy as np, statsmodels.api as sm, matplotlib.pyplot as plt
+import argparse
 from pathlib import Path
 
 def run_analysis(csv_path: str, out_dir: str = "analysis"):
@@ -25,7 +26,27 @@ def run_analysis(csv_path: str, out_dir: str = "analysis"):
     p_sg = res.predict(X_sg)
     plt.figure(); plt.plot(sg_grid, p_sg, marker="o"); plt.xlabel("Skill gap"); plt.ylabel("P(team0 wins)"); plt.title("Win prob vs skill gap (HS v1)")
     plt.savefig(out/"p_vs_skill_gap_v1.png", bbox_inches="tight"); plt.close()
+
+    # Effect size bar chart: coefficients for hs_diff_v1 and skill_gap
+    coef_names = ["hs_diff_v1", "skill_gap"]
+    coefs = res.params[coef_names]
+    plt.figure()
+    bars = plt.bar(coef_names, np.abs(coefs), color=["#1f77b4", "#ff7f0e"])
+    plt.title("Effect Size: Skill vs Luck")
+    plt.ylabel("Coefficient magnitude")
+    # Add value labels on bars
+    for bar, coef in zip(bars, coefs):
+        height = abs(coef)
+        plt.text(bar.get_x() + bar.get_width()/2, height, f"{coef:.3f}", ha='center', va='bottom')
+    plt.savefig(out/"skill_vs_luck_effect_size.png", bbox_inches="tight")
+    plt.close()
     return str(out)
 
 if __name__ == "__main__":
-    print("Usage: from simulate.run_batch import run_pool; then call run_analysis(csv_path)")
+    parser = argparse.ArgumentParser(description="Analyze Hokm simulation CSV and produce regression summary + plots")
+    parser.add_argument("--input", "-i", required=True, help="Path to matches CSV (e.g., data/agg/matches_hs_v1.csv)")
+    parser.add_argument("--out_dir", "-o", default="analysis", help="Output directory for summary/plots (default: analysis)")
+    args = parser.parse_args()
+
+    out_dir = run_analysis(args.input, args.out_dir)
+    print(f"Analysis complete. Outputs saved to: {out_dir}")
